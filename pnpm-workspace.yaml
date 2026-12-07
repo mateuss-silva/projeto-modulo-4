@@ -7,3 +7,4 @@ allowBuilds:
   esbuild: true
   msgpackr-extract: true
   "@nestjs/core": false
+  protobufjs: false
