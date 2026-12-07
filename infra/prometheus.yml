@@ -1,0 +1,3 @@
+scrape_configs:
+  - job_name: otel
+    static_configs: [{ targets: ["otel-collector:8889"] }]
