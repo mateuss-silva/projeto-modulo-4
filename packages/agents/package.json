@@ -5,7 +5,8 @@
   "main": "src/index.ts",
   "types": "src/index.ts",
   "scripts": {
-    "test": "tsc --noEmit -p tsconfig.json && vitest run"
+    "test": "tsc --noEmit -p tsconfig.json && vitest run",
+    "eval": "ts-node evals/run-evals.ts"
   },
   "dependencies": {
     "@langchain/core": "^0.3.15",
@@ -16,6 +17,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.7.0",
+    "ts-node": "^10.9.2",
     "typescript": "^5.6.0",
     "vitest": "^2.1.0"
   }
