@@ -11,6 +11,8 @@
     "@octokit/auth-app": "^7.1.0",
     "@octokit/rest": "^21.0.2",
     "@reviewpilot/agents": "workspace:*",
+    "@reviewpilot/db": "workspace:*",
+    "@reviewpilot/observability": "workspace:*",
     "@reviewpilot/rag": "workspace:*",
     "@reviewpilot/shared": "workspace:*",
     "bullmq": "^5.20.0"

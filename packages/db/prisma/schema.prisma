@@ -1,0 +1,45 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Review {
+  id         String          @id @default(cuid())
+  owner      String
+  repo       String
+  prNumber   Int
+  headSha    String
+  summary    String
+  durationMs Int
+  createdAt  DateTime        @default(now())
+  findings   ReviewFinding[]
+
+  @@index([owner, repo, prNumber])
+}
+
+model ReviewFinding {
+  id        String     @id @default(cuid())
+  reviewId  String
+  review    Review     @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  file      String
+  line      Int
+  severity  String
+  title     String
+  body      String
+  expert    String
+  guideline String?
+  feedbacks Feedback[]
+}
+
+model Feedback {
+  id        String        @id @default(cuid())
+  findingId String
+  finding   ReviewFinding @relation(fields: [findingId], references: [id], onDelete: Cascade)
+  reaction  String
+  comment   String?
+  createdAt DateTime      @default(now())
+}

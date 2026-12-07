@@ -8,3 +8,6 @@ allowBuilds:
   msgpackr-extract: true
   "@nestjs/core": false
   protobufjs: false
+  "@prisma/client": set this to true or false
+  "@prisma/engines": set this to true or false
+  prisma: set this to true or false
