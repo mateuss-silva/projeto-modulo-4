@@ -40,6 +40,7 @@ export class ReviewService {
       durationMs,
       metadata: { owner: job.owner, repo: job.repo, prNumber: job.prNumber, headSha: job.headSha },
       output: { findingsCount: result.findings.length },
+      expertSpans: result.expertMetrics,
     });
   }
 }

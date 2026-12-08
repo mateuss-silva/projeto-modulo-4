@@ -27,7 +27,15 @@ export type LlmFindings = z.infer<typeof LlmFindingsSchema>;
 
 export type Finding = LlmFindings['findings'][number] & { expert: string };
 
+export interface ExpertMetric {
+  expert: string;
+  durationMs: number;
+  findingsCount: number;
+  status: 'ok' | 'error';
+}
+
 export interface ReviewResult {
   findings: Finding[];
   summary: string;
+  expertMetrics?: ExpertMetric[];
 }

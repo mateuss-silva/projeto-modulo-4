@@ -1,11 +1,19 @@
 import { Langfuse } from 'langfuse';
 
+export interface ExpertSpanInput {
+  expert: string;
+  durationMs: number;
+  findingsCount: number;
+  status: 'ok' | 'error';
+}
+
 export interface ReviewTraceInput {
   name: string;
   metadata?: Record<string, unknown>;
   input?: unknown;
   output?: unknown;
   durationMs?: number;
+  expertSpans?: ExpertSpanInput[];
 }
 
 /** Port for LLM/agent tracing (Langfuse in prod, Noop in tests/local without keys). */
@@ -30,12 +38,18 @@ export class LangfuseTraceRecorder implements TraceRecorder {
   }
 
   async recordReview(trace: ReviewTraceInput): Promise<void> {
-    this.client.trace({
+    const root = this.client.trace({
       name: trace.name,
       metadata: { ...trace.metadata, durationMs: trace.durationMs },
       input: trace.input,
       output: trace.output,
     });
+    for (const s of trace.expertSpans ?? []) {
+      root.span({
+        name: `expert:${s.expert}`,
+        metadata: { durationMs: s.durationMs, findingsCount: s.findingsCount, status: s.status },
+      });
+    }
     await this.client.flushAsync();
   }
 

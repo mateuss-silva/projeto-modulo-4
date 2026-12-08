@@ -4,7 +4,7 @@ import { defaultExperts, Expert } from './experts';
 import { ExpertDeps, runExpert } from './experts/run-expert';
 import { judgeFindings, summarizeFindings } from './judge';
 import type { StructuredLlm } from './llm';
-import type { ChangedFile, Finding, ReviewResult } from './types';
+import type { ChangedFile, ExpertMetric, Finding, ReviewResult } from './types';
 
 const MAX_ADDITIONS_PER_FILE = 400;
 const IGNORED = /(^|\/)(pnpm-lock\.yaml|package-lock\.json|yarn\.lock)$|\.(png|jpe?g|gif|svg|lock|min\.js)$/;
@@ -13,6 +13,7 @@ const ReviewState = Annotation.Root({
   files: Annotation<ChangedFile[]>,
   experts: Annotation<string[]>,
   findings: Annotation<Finding[]>,
+  expertMetrics: Annotation<ExpertMetric[]>,
   summary: Annotation<string>,
 });
 
@@ -36,11 +37,27 @@ export function buildReviewGraph(deps: ReviewGraphDeps) {
 
   const runExperts = async (s: typeof ReviewState.State) => {
     const selected = experts.filter((e) => s.experts.includes(e.name));
-    const results = await Promise.allSettled(selected.map((e) => runExpert(e, s.files, deps)));
+    const metrics: ExpertMetric[] = [];
+    const results = await Promise.allSettled(
+      selected.map(async (e) => {
+        const t0 = Date.now();
+        try {
+          const out = await runExpert(e, s.files, deps);
+          metrics.push({ expert: e.name, durationMs: Date.now() - t0, findingsCount: out.length, status: 'ok' });
+          return out;
+        } catch (err) {
+          metrics.push({ expert: e.name, durationMs: Date.now() - t0, findingsCount: 0, status: 'error' });
+          throw err;
+        }
+      }),
+    );
     results.forEach((r, i) => {
       if (r.status === 'rejected') deps.logger?.warn({ expert: selected[i].name, err: String(r.reason) }, 'expert failed');
     });
-    return { findings: results.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])) };
+    return {
+      findings: results.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])),
+      expertMetrics: metrics,
+    };
   };
 
   const judge = async (s: typeof ReviewState.State) => {
@@ -73,6 +90,12 @@ export function buildReviewGraph(deps: ReviewGraphDeps) {
 }
 
 export async function reviewFiles(files: ChangedFile[], deps: ReviewGraphDeps): Promise<ReviewResult> {
-  const out = await buildReviewGraph(deps).invoke({ files, experts: [], findings: [], summary: '' });
-  return { findings: out.findings, summary: out.summary };
+  const out = await buildReviewGraph(deps).invoke({
+    files,
+    experts: [],
+    findings: [],
+    expertMetrics: [],
+    summary: '',
+  });
+  return { findings: out.findings, summary: out.summary, expertMetrics: out.expertMetrics };
 }

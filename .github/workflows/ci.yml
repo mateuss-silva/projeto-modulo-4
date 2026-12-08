@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://rp:rp@localhost:5432/reviewpilot
+      REDIS_URL: redis://localhost:6379
+      WEAVIATE_URL: http://localhost:8080
+      RUN_INTEGRATION: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Start Postgres, Redis and Weaviate
+        run: docker compose up -d postgres redis weaviate
+
+      - name: Wait for services
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8080/v1/.well-known/ready >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile || pnpm install
+
+      - name: Prisma generate & migrate
+        run: |
+          pnpm --filter @reviewpilot/db generate
+          pnpm --filter @reviewpilot/db exec prisma migrate deploy
+
+      - name: Run tests (unit + integration + coverage)
+        run: pnpm --filter @reviewpilot/agents test -- --coverage --coverage.reporter=lcov --coverage.reporter=text && pnpm test
+
+      - name: Run offline evals
+        run: pnpm --filter @reviewpilot/agents eval
+
+      - name: Build dashboard
+        run: pnpm --filter @reviewpilot/web build
+
+      - name: Upload coverage artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-agents
+          path: packages/agents/coverage
