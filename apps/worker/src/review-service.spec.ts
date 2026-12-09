@@ -54,13 +54,22 @@ describe('ReviewService', () => {
       }),
     };
 
-    const service = new ReviewService(gateway, { llm: fakeLlm, retriever: fakeRetriever });
+    const tracer = { recordReview: vi.fn().mockResolvedValue(undefined), shutdown: vi.fn() };
+    const service = new ReviewService(gateway, { llm: fakeLlm, retriever: fakeRetriever }, { tracer });
     await service.process(job);
 
     expect(gateway.listFiles).toHaveBeenCalledWith(job);
     expect(gateway.publishReview).toHaveBeenCalledTimes(1);
     expect(published[0].findings).toHaveLength(1);
     expect(published[0].findings[0].title).toBe('SQL injection');
+    expect(tracer.recordReview).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'review-pr',
+        expertSpans: expect.arrayContaining([
+          expect.objectContaining({ expert: 'security', findingsCount: 1, status: 'ok' }),
+        ]),
+      }),
+    );
   });
 
   it('skips publishing when PR has no files', async () => {
