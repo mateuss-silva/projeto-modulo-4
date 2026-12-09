@@ -25,7 +25,12 @@ jobs:
           cache: pnpm
 
       - name: Start Postgres, Redis and Weaviate
-        run: docker compose up -d postgres redis weaviate
+        run: |
+          for i in 1 2 3; do
+            docker compose up -d postgres redis weaviate && break
+            echo "docker compose failed (attempt $i), retrying..."
+            sleep 5
+          done
 
       - name: Wait for services
         run: |
